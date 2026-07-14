@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOUPE — AI Creative Director</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --base:#1a1614;
+    --surface:#221d1a;
+    --card:#2a241f;
+    --card-hover:#312a24;
+    --border:#3d352c;
+    --text:#ede6dc;
+    --text-dim:#a79c8e;
+    --text-faint:#6f6459;
+    --amber:#e8873a;
+    --amber-bright:#f4a05f;
+    --amber-dim:#7a4a24;
+    --teal:#5c7a7a;
+    --teal-bright:#8ab0af;
+    --error:#c1543a;
+    --font-display:'Fraunces', serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--base);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.5;
+    min-height:100vh;
+    padding-bottom:80px;
+  }
+  a{color:var(--amber-bright);}
+  ::selection{background:var(--amber-dim); color:var(--text);}
+  :focus-visible{outline:2px solid var(--amber-bright); outline-offset:2px;}
+
+  /* ---------- sprocket rail (signature motif) ---------- */
+  .sprocket-v{
+    width:16px; flex:0 0 16px;
+    background-color:var(--border);
+    background-image:radial-gradient(circle 3.5px, var(--base) 3.5px, transparent 4px);
+    background-repeat:repeat-y;
+    background-size:16px 22px;
+    background-position:center 11px;
+  }
+  .sprocket-h{
+    height:16px;
+    background-color:var(--border);
+    background-image:radial-gradient(circle 3.5px, var(--base) 3.5px, transparent 4px);
+    background-repeat:repeat-x;
+    background-size:22px 16px;
+    background-position:11px center;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    padding:48px 24px 32px;
+    max-width:1080px;
+    margin:0 auto;
+    animation:riseIn .6s ease-out both;
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--teal-bright);
+    margin-bottom:14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:var(--teal-bright);}
+  h1{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:clamp(2.4rem, 6vw, 4.2rem);
+    letter-spacing:-.02em;
+    line-height:1.02;
+    max-width:14ch;
+  }
+  h1 em{font-style:italic; font-weight:500; color:var(--amber-bright);}
+  .sub{
+    margin-top:18px;
+    color:var(--text-dim);
+    font-size:16px;
+    max-width:52ch;
+  }
+
+  main{max-width:1080px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- panel frame w/ sprockets ---------- */
+  .frame{
+    display:flex;
+    border:1px solid var(--border);
+    background:var(--surface);
+    margin-bottom:20px;
+  }
+  .frame-body{flex:1; min-width:0; padding:28px;}
+  .panel-label{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .panel-num{color:var(--amber-bright);}
+
+  /* ---------- upload ---------- */
+  .dropzone{
+    border:1.5px dashed var(--border);
+    border-radius:2px;
+    min-height:220px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px;
+    cursor:pointer;
+    transition:border-color .2s, background .2s;
+    text-align:center;
+    padding:24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .dropzone:hover, .dropzone.drag{border-color:var(--amber); background:rgba(232,135,58,0.05);}
+  .dropzone svg{color:var(--text-faint); width:28px; height:28px;}
+  .dropzone .dz-title{font-size:15px; color:var(--text);}
+  .dropzone .dz-sub{font-size:13px; color:var(--text-faint);}
+  #fileInput{display:none;}
+
+  .preview-wrap{position:relative; overflow:hidden;}
+  .preview-wrap img{width:100%; display:block; max-height:420px; object-fit:cover;}
+  .scan-line{
+    position:absolute; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, transparent, var(--amber-bright), transparent);
+    box-shadow:0 0 12px 2px var(--amber);
+    animation:scan 1.8s ease-in-out infinite;
+    display:none;
+  }
+  .scan-line.active{display:block;}
+  @keyframes scan{0%{top:0; opacity:0;}10%{opacity:1;}90%{opacity:1;}100%{top:100%; opacity:0;}}
+
+  .btn{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    border:1px solid var(--amber);
+    background:transparent;
+    color:var(--amber-bright);
+    padding:12px 20px;
+    cursor:pointer;
+    transition:background .15s, color .15s;
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn:hover:not(:disabled){background:var(--amber); color:var(--base);}
+  .btn:disabled{opacity:.35; cursor:not-allowed;}
+  .btn.ghost{border-color:var(--border); color:var(--text-dim);}
+  .btn.ghost:hover:not(:disabled){background:var(--card-hover); color:var(--text);}
+  .btn.small{padding:8px 14px; font-size:11px;}
+
+  .actions{margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;}
+
+  /* ---------- report ---------- */
+  .report-row{
+    display:grid; grid-template-columns:110px 1fr;
+    gap:16px; padding:12px 0;
+    border-bottom:1px solid var(--border);
+    font-size:14px;
+  }
+  .report-row:last-child{border-bottom:none;}
+  .report-key{font-family:var(--font-mono); font-size:11px; color:var(--teal-bright); letter-spacing:.08em; padding-top:2px;}
+  .report-val{color:var(--text);}
+  .empty-note{color:var(--text-faint); font-size:14px; font-style:italic;}
+
+  .skeleton{
+    height:14px; background:linear-gradient(90deg,var(--card),var(--card-hover),var(--card));
+    background-size:200% 100%;
+    animation:shimmer 1.4s infinite;
+    margin-bottom:10px; border-radius:2px;
+  }
+  @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+  /* ---------- grid layout ---------- */
+  .split{display:grid; grid-template-columns:1fr 1.35fr; gap:0;}
+  @media (max-width:860px){.split{grid-template-columns:1fr;}}
+
+  /* ---------- directions filmstrip ---------- */
+  .strip-outer{border:1px solid var(--border); background:var(--surface); margin-bottom:20px;}
+  .strip-row{
+    display:flex; gap:1px; overflow-x:auto; background:var(--border);
+  }
+  .direction-card{
+    flex:0 0 240px;
+    background:var(--card);
+    padding:20px;
+    cursor:pointer;
+    transition:background .15s, transform .15s;
+    border:2px solid transparent;
+    position:relative;
+  }
+  .direction-card:hover{background:var(--card-hover);}
+  .direction-card.selected{border-color:var(--amber); background:var(--card-hover);}
+  .direction-card.selected::after{
+    content:"SELECTED"; position:absolute; top:10px; right:10px;
+    font-family:var(--font-mono); font-size:9px; letter-spacing:.1em;
+    color:var(--amber-bright);
+  }
+  .palette{display:flex; height:8px; margin-bottom:14px; border-radius:1px; overflow:hidden;}
+  .palette span{flex:1;}
+  .direction-card h3{font-family:var(--font-display); font-weight:600; font-size:19px; margin-bottom:4px;}
+  .direction-ref{font-family:var(--font-mono); font-size:10px; color:var(--teal-bright); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px;}
+  .direction-rationale{font-size:13px; color:var(--text-dim); line-height:1.5;}
+  .mood-words{margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;}
+  .mood-words span{font-family:var(--font-mono); font-size:10px; color:var(--text-faint); border:1px solid var(--border); padding:2px 7px; border-radius:10px;}
+
+  /* ---------- brief panel ---------- */
+  .brief-block{margin-bottom:20px;}
+  .brief-block:last-child{margin-bottom:0;}
+  .brief-block .k{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; color:var(--teal-bright);
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+  }
+  .prompt-box{
+    background:var(--base); border:1px solid var(--border); padding:16px;
+    font-family:var(--font-mono); font-size:13px; color:var(--text); line-height:1.6;
+    white-space:pre-wrap; word-break:break-word;
+  }
+
+  .mock-preview{
+    height:180px; position:relative; overflow:hidden; margin-top:4px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    border:1px solid var(--border);
+  }
+  .mock-preview .label{
+    position:relative; z-index:2; font-family:var(--font-mono); font-size:11px;
+    color:rgba(255,255,255,0.92); letter-spacing:.1em; text-transform:uppercase;
+    background:rgba(0,0,0,0.35); padding:8px 14px;
+  }
+
+  .eng-note{
+    border:1px dashed var(--border);
+    background:var(--surface);
+    padding:18px 20px;
+    font-size:13px;
+    color:var(--text-dim);
+    line-height:1.6;
+  }
+  .eng-note strong{color:var(--text); font-weight:600;}
+  .eng-note .k{font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; color:var(--error); margin-bottom:8px; display:block;}
+
+  .error-banner{
+    border:1px solid var(--error); background:rgba(193,84,58,0.1); color:#f0ada0;
+    padding:14px 16px; font-size:13px; margin-bottom:20px; display:none;
+  }
+  .error-banner.show{display:block;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--card); border:1px solid var(--amber); color:var(--text);
+    padding:10px 18px; font-family:var(--font-mono); font-size:12px;
+    opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @keyframes riseIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Vision engine → creative direction → prompt synthesis</div>
+  <h1>See what your photo could <em>become.</em></h1>
+  <p class="sub">Upload an image. Claude reads it the way a creative director would — subject, mood, light, story — then proposes design directions and writes the generation brief for each.</p>
+</header>
+
+<main>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- STEP 01 + 02 -->
+  <div class="frame">
+    <div class="sprocket-v"></div>
+    <div class="frame-body split">
+      <div>
+        <div class="panel-label"><span><span class="panel-num">01</span> · The Negative</span></div>
+        <div id="dropzone" class="dropzone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16.5V19a2 2 0 002 2h12a2 2 0 002-2v-2.5M7 9l5-5 5 5M12 4v13"/></svg>
+          <div class="dz-title">Drop a photo, or choose a file</div>
+          <div class="dz-sub">JPG or PNG</div>
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div id="previewHolder" style="display:none;">
+          <div class="preview-wrap">
+            <img id="previewImg" alt="Uploaded photo">
+            <div class="scan-line" id="scanLine"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="analyzeBtn" disabled>Read this image</button>
+          <button class="btn ghost" id="resetBtn" style="display:none;">Start over</button>
+        </div>
+      </div>
+      <div style="border-left:1px solid var(--border); padding-left:28px;">
+        <div class="panel-label"><span><span class="panel-num">02</span> · Reader's Notes</span></div>
+        <div id="reportEmpty" class="empty-note">Waiting on an image. This is where the read comes back — subject, mood, light, and the story the frame is telling.</div>
+        <div id="reportSkeleton" style="display:none;">
+          <div class="skeleton" style="width:90%"></div>
+          <div class="skeleton" style="width:75%"></div>
+          <div class="skeleton" style="width:85%"></div>
+          <div class="skeleton" style="width:60%"></div>
+        </div>
+        <div id="reportContent" style="display:none;"></div>
+      </div>
+    </div>
+    <div class="sprocket-v"></div>
+  </div>
+
+  <!-- STEP 03 -->
+  <div id="directionsSection" style="display:none;">
+    <div class="panel-label" style="margin:28px 0 14px;"><span><span class="panel-num">03</span> · Four Directions Worth Exploring</span></div>
+    <div class="strip-outer">
+      <div class="sprocket-h"></div>
+      <div class="strip-row" id="directionsRow"></div>
+      <div class="sprocket-h"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="synthesizeBtn" disabled>Write the generation brief</button>
+    </div>
+  </div>
+
+  <!-- STEP 04 -->
+  <div id="briefSection" style="display:none;">
+    <div class="panel-label" style="margin:28px 0 14px;"><span><span class="panel-num">04</span> · Generation Brief</span></div>
+    <div class="frame">
+      <div class="sprocket-v"></div>
+      <div class="frame-body" id="briefContent"></div>
+      <div class="sprocket-v"></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  base64: null,
+  mediaType: 'image/jpeg',
+  analysis: null,
+  selectedDirection: null,
+  brief: null
+};
+
+const el = id => document.getElementById(id);
+const dropzone = el('dropzone');
+const fileInput = el('fileInput');
+const previewHolder = el('previewHolder');
+const previewImg = el('previewImg');
+const scanLine = el('scanLine');
+const analyzeBtn = el('analyzeBtn');
+const resetBtn = el('resetBtn');
+const errorBanner = el('errorBanner');
+const reportEmpty = el('reportEmpty');
+const reportSkeleton = el('reportSkeleton');
+const reportContent = el('reportContent');
+const directionsSection = el('directionsSection');
+const directionsRow = el('directionsRow');
+const synthesizeBtn = el('synthesizeBtn');
+const briefSection = el('briefSection');
+const briefContent = el('briefContent');
+const toast = el('toast');
+
+function showError(msg){
+  errorBanner.textContent = msg;
+  errorBanner.classList.add('show');
+}
+function clearError(){ errorBanner.classList.remove('show'); errorBanner.textContent=''; }
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), 1800);
+}
+
+// ---------- file handling ----------
+dropzone.addEventListener('click', ()=>fileInput.click());
+dropzone.addEventListener('dragover', e=>{e.preventDefault(); dropzone.classList.add('drag');});
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault(); dropzone.classList.remove('drag');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+function handleFile(file){
+  clearError();
+  if(!file.type.startsWith('image/')){ showError('That is not an image file. Try a JPG or PNG.'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      // downscale to keep payload + tokens reasonable
+      const maxDim = 1024;
+      let { width, height } = img;
+      if(width > maxDim || height > maxDim){
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width*scale); height = Math.round(height*scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      state.base64 = dataUrl.split(',')[1];
+      state.mediaType = 'image/jpeg';
+      previewImg.src = dataUrl;
+      dropzone.style.display = 'none';
+      previewHolder.style.display = 'block';
+      analyzeBtn.disabled = false;
+      resetBtn.style.display = 'inline-flex';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+resetBtn.addEventListener('click', ()=>{
+  state.base64 = null; state.analysis = null; state.selectedDirection = null; state.brief = null;
+  dropzone.style.display = 'flex';
+  previewHolder.style.display = 'none';
+  analyzeBtn.disabled = true;
+  resetBtn.style.display = 'none';
+  reportEmpty.style.display = 'block';
+  reportContent.style.display = 'none';
+  directionsSection.style.display = 'none';
+  briefSection.style.display = 'none';
+  fileInput.value = '';
+  clearError();
+});
+
+// ---------- Claude API helper ----------
+async function callClaude(system, userContent, maxTokens){
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens || 1000,
+      system: system,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+  if(!res.ok){
+    const errText = await res.text().catch(()=>res.statusText);
+    throw new Error(`API returned ${res.status}: ${errText.slice(0,200)}`);
+  }
+  const data = await res.json();
+  const textBlock = data.content.find(b => b.type === 'text');
+  if(!textBlock) throw new Error('No text in response.');
+  let raw = textBlock.text.trim();
+  raw = raw.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'').trim();
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if(start !== -1 && end !== -1 && end > start){ raw = raw.slice(start, end+1); }
+  return JSON.parse(raw);
+}
+
+// ---------- STEP 02: analyze ----------
+analyzeBtn.addEventListener('click', async ()=>{
+  clearError();
+  analyzeBtn.disabled = true;
+  analyzeBtn.textContent = 'Reading…';
+  scanLine.classList.add('active');
+  reportEmpty.style.display = 'none';
+  reportContent.style.display = 'none';
+  reportSkeleton.style.display = 'block';
+  directionsSection.style.display = 'none';
+  briefSection.style.display = 'none';
+
+  const system = "You are an award-winning creative director and photography analyst reviewing a client's image before deciding how to art-direct it. Respond ONLY with compact, valid JSON. No markdown fences. No commentary outside the JSON.";
+  const prompt = `Read this image like a creative director, not an object detector. Return this exact JSON shape, compact (no pretty-printing):
+{"subject":"one short phrase naming who/what and their apparent role or story, e.g. 'young founder, quiet confidence'","mood":"one short phrase","story":"one sentence on the emotional or narrative read","lighting":"one sentence, technical, on the actual light in the photo","composition":"one sentence, technical, on framing/angle/balance","directions":[{"name":"a short evocative direction name (not the reference name)","reference":"a real design/visual language this direction draws on, e.g. 'A24 Film' or 'Vogue Editorial' or 'Swiss Typography'","rationale":"max 15 words on why THIS photo suits THIS direction specifically","palette":["#hex","#hex","#hex"],"mood_words":["word","word","word"]}]}
+Provide exactly 4 directions, each genuinely different from the others, each justified by something specific you actually see in this image (not generic).`;
+
+  try{
+    const result = await callClaude(system, [
+      { type: 'image', source: { type:'base64', media_type: state.mediaType, data: state.base64 } },
+      { type: 'text', text: prompt }
+    ], 1000);
+    state.analysis = result;
+    renderReport(result);
+    renderDirections(result.directions || []);
+  }catch(err){
+    showError(`Could not read the image. ${err.message}. Try again.`);
+    reportEmpty.style.display = 'block';
+  }finally{
+    reportSkeleton.style.display = 'none';
+    scanLine.classList.remove('active');
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = 'Read this image';
+  }
+});
+
+function renderReport(a){
+  const rows = [
+    ['SUBJECT', a.subject], ['MOOD', a.mood], ['STORY', a.story],
+    ['LIGHT', a.lighting], ['COMPOSITION', a.composition]
+  ];
+  reportContent.innerHTML = rows.map(([k,v])=>`
+    <div class="report-row">
+      <div class="report-key">${k}</div>
+      <div class="report-val">${escapeHtml(v||'—')}</div>
+    </div>`).join('');
+  reportContent.style.display = 'block';
+}
+
+function renderDirections(directions){
+  directionsRow.innerHTML = directions.map((d,i)=>`
+    <div class="direction-card" data-idx="${i}" tabindex="0" role="button" aria-pressed="false">
+      <div class="palette">${(d.palette||[]).map(c=>`<span style="background:${c}"></span>`).join('')}</div>
+      <h3>${escapeHtml(d.name)}</h3>
+      <div class="direction-ref">${escapeHtml(d.reference)}</div>
+      <div class="direction-rationale">${escapeHtml(d.rationale)}</div>
+      <div class="mood-words">${(d.mood_words||[]).map(w=>`<span>${escapeHtml(w)}</span>`).join('')}</div>
+    </div>`).join('');
+  directionsSection.style.display = 'block';
+  briefSection.style.display = 'none';
+  synthesizeBtn.disabled = true;
+  state.selectedDirection = null;
+
+  directionsRow.querySelectorAll('.direction-card').forEach(card=>{
+    const select = ()=>{
+      directionsRow.querySelectorAll('.direction-card').forEach(c=>{c.classList.remove('selected'); c.setAttribute('aria-pressed','false');});
+      card.classList.add('selected');
+      card.setAttribute('aria-pressed','true');
+      state.selectedDirection = directions[parseInt(card.dataset.idx)];
+      synthesizeBtn.disabled = false;
+    };
+    card.addEventListener('click', select);
+    card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); select(); }});
+  });
+}
+
+// ---------- STEP 04: synthesize prompt ----------
+synthesizeBtn.addEventListener('click', async ()=>{
+  if(!state.selectedDirection || !state.analysis) return;
+  clearError();
+  synthesizeBtn.disabled = true;
+  synthesizeBtn.textContent = 'Writing…';
+  briefSection.style.display = 'block';
+  briefContent.innerHTML = `<div class="skeleton" style="width:95%"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:88%"></div>`;
+  briefSection.scrollIntoView({behavior:'smooth', block:'start'});
+
+  const system = "You are an elite prompt engineer for image generation models (Midjourney/SDXL-class). Respond ONLY with compact, valid JSON. No markdown fences. No commentary outside the JSON.";
+  const prompt = `Given this creative director's read of a photo and a chosen direction, write the generation brief.
+ANALYSIS: ${JSON.stringify(state.analysis)}
+CHOSEN DIRECTION: ${JSON.stringify(state.selectedDirection)}
+Return this exact JSON shape, compact:
+{"prompt":"a detailed, production-ready image generation prompt, 40-80 words, specific about subject treatment, lighting, composition, color, texture, and reference style","negative_prompt":"comma-separated list of things to avoid, max 15 words","camera_notes":"one sentence: lens/angle/framing recommendation","lighting_setup":"one sentence: how to light this for the chosen direction"}`;
+
+  try{
+    const result = await callClaude(system, [{ type:'text', text: prompt }], 1000);
+    state.brief = result;
+    renderBrief(result, state.selectedDirection);
+  }catch(err){
+    briefContent.innerHTML = `<div class="empty-note" style="color:var(--error)">Could not write the brief. ${escapeHtml(err.message)}. Try again.</div>`;
+  }finally{
+    synthesizeBtn.disabled = false;
+    synthesizeBtn.textContent = 'Write the generation brief';
+  }
+});
+
+function renderBrief(b, direction){
+  const palette = direction.palette || ['#3d352c','#5c7a7a','#e8873a'];
+  const gradient = `linear-gradient(135deg, ${palette.join(', ')})`;
+  briefContent.innerHTML = `
+    <div class="brief-block">
+      <div class="k">PROMPT <button class="btn small ghost" id="copyPromptBtn">Copy</button></div>
+      <div class="prompt-box">${escapeHtml(b.prompt)}</div>
+    </div>
+    <div class="brief-block">
+      <div class="k">AVOID</div>
+      <div class="prompt-box">${escapeHtml(b.negative_prompt)}</div>
+    </div>
+    <div class="brief-block">
+      <div class="k">CAMERA &amp; LIGHT</div>
+      <div class="report-val" style="font-size:14px;">${escapeHtml(b.camera_notes)} ${escapeHtml(b.lighting_setup)}</div>
+    </div>
+    <div class="brief-block">
+      <div class="k">PREVIEW</div>
+      <div class="mock-preview" style="background:${gradient}">
+        <div class="label">Preview — mock render, no image model wired in</div>
+      </div>
+    </div>
+    <div class="brief-block">
+      <div class="eng-note">
+        <span class="k">Why this isn't a real render yet</span>
+        <strong>This box is a color swatch, not a generated image.</strong> Real generation needs a model like Midjourney, SDXL, or fal.ai — and none of them can be called safely from code that runs in your browser. Either they block browser requests outright (CORS), or, if they don't, your API key would sit in plain view in this page's source for anyone who opens it. The fix is a small backend that holds the key and makes the request server-side. That's a <strong>Claude Code</strong> job — wire this same prompt into a proxy endpoint, one file, maybe twenty minutes.
+      </div>
+    </div>
+  `;
+  el('copyPromptBtn').addEventListener('click', ()=>{
+    navigator.clipboard.writeText(b.prompt).then(()=>showToast('Prompt copied'));
+  });
+}
+
+function escapeHtml(str){
+  if(str===undefined || str===null) return '';
+  const d = document.createElement('div');
+  d.textContent = String(str);
+  return d.innerHTML;
+}
+</script>
+</body>
+</html>
